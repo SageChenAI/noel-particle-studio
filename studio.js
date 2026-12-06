@@ -1,16 +1,16 @@
 const $=id=>document.getElementById(id);
 const canvas=$('frame'),g=canvas.getContext('2d',{alpha:false});
 // Each palette is built the same way: a dark, low-chroma background that steps back, so the
-// snow reads as snow and the tree is the only saturated mass in the frame. Only 雪白冬青 is
+// snow reads as snow and the tree is the only saturated mass in the frame. Only Snow and holly is
 // light — it uses a frost blue instead of cream so the flakes still show.
 const themes={
-    '姜饼棕':{sky:'#14262C',tree:'#2F7A50',light:'#F2C14E',ribbon:'#C8102E'},
-    '雪白冬青':{sky:'#8FB2C9',tree:'#2C6E49',light:'#B88A1E',ribbon:'#C8102E'},
-    '勃艮第红金':{sky:'#190E16',tree:'#C24A60',light:'#FFD08A',ribbon:'#1E4A3A'},
-    '雪夜银蓝':{sky:'#0F1730',tree:'#7C8FB8',light:'#EAF0FF',ribbon:'#2B3668'},
-    '烛光香槟':{sky:'#1E1714',tree:'#D9B48A',light:'#FFF0C4',ribbon:'#8E2B3C'}
+    'Gingerbread':{sky:'#14262C',tree:'#2F7A50',light:'#F2C14E',ribbon:'#C8102E'},
+    'Snow and holly':{sky:'#8FB2C9',tree:'#2C6E49',light:'#B88A1E',ribbon:'#C8102E'},
+    'Burgundy and gold':{sky:'#190E16',tree:'#C24A60',light:'#FFD08A',ribbon:'#1E4A3A'},
+    'Silver blue':{sky:'#0F1730',tree:'#7C8FB8',light:'#EAF0FF',ribbon:'#2B3668'},
+    'Candlelit champagne':{sky:'#1E1714',tree:'#D9B48A',light:'#FFF0C4',ribbon:'#8E2B3C'}
 };
-let theme={...themes['姜饼棕']},scene=null,media=[],elapsed=0,playing=false,busy=false;
+let theme={...themes['Gingerbread']},scene=null,media=[],elapsed=0,playing=false,busy=false;
 let start=0,loading=false;
 
 
@@ -29,7 +29,7 @@ function selectTheme(next){
 for(const [name,preset] of Object.entries(themes)){
     const b=document.createElement('button');b.textContent=name;b.onclick=()=>selectTheme(preset);$('presets').append(b);
 }
-for(const [id,title] of Object.entries({sky:'背景',tree:'枝叶',light:'铃铛与金边',ribbon:'丝带'})){
+for(const [id,title] of Object.entries({sky:'Background',tree:'Branches',light:'Bells and trim',ribbon:'Ribbon'})){
     const l=document.createElement('label'),input=document.createElement('input');
     input.type='color';input.id=id;input.oninput=()=>selectTheme({...theme,[id]:input.value});
     l.append(input,title);$('colors').append(l);
@@ -73,7 +73,7 @@ function draw(t){
     g.save();g.globalAlpha=textOpacity;
     fit('Merry Christmas',140,52,455,lettering(),'Georgia,serif');
 
-    fit(name?'致  '+name:'圣 诞 快 乐',192,24,440,lettering(true));
+    fit(name?'To '+name:'Happy holidays',192,24,440,lettering(true));
     g.restore();
     const slot=Math.floor((t-mediaAt)/mediaSeconds),item=media[slot];
     const slotTime=t-mediaAt-slot*mediaSeconds;
@@ -90,10 +90,10 @@ function draw(t){
     $('seek').max=total();$('seek').value=t;$('time').value=Math.floor(t)+' / '+total()+'s';
 }
 function stop(){
-    playing=false;$('play').textContent=elapsed>=total()?'重播':'继续';for(const m of media)if(m.kind==='video')m.el.pause();
+    playing=false;$('play').textContent=elapsed>=total()?'Replay':'Resume';for(const m of media)if(m.kind==='video')m.el.pause();
 }
 function begin(t){
-    elapsed=t;start=performance.now()-t*1000;playing=true;$('play').textContent='暂停';draw(t);
+    elapsed=t;start=performance.now()-t*1000;playing=true;$('play').textContent='Pause';draw(t);
 }
 function tick(now){
     if(playing){
@@ -103,14 +103,14 @@ function tick(now){
     requestAnimationFrame(tick);
 }
 let recorder=null;
-$('play').onclick=()=>{if(playing)stop();else begin($('play').textContent==='播放'||elapsed>=total()?0:elapsed)};
-$('seek').oninput=()=>{stop();elapsed=+$('seek').value;$('play').textContent='继续';draw(elapsed)};
+$('play').onclick=()=>{if(playing)stop();else begin($('play').textContent==='Play'||elapsed>=total()?0:elapsed)};
+$('seek').oninput=()=>{stop();elapsed=+$('seek').value;$('play').textContent='Resume';draw(elapsed)};
 for(const id of ['recipient','sender','wish'])$(id).oninput=()=>{stop();elapsed=total()-1;draw(elapsed)};
 function updateList(){
     $('items').replaceChildren();
     media.forEach((m,i)=>{
         const li=document.createElement('li'),b=document.createElement('button');
-        li.append((i+1)+'. '+m.name);b.textContent='移除';
+        li.append((i+1)+'. '+m.name);b.textContent='Remove';
         b.onclick=()=>{stop();m.el.pause?.();m.el.removeAttribute('src');m.el.load?.();URL.revokeObjectURL(m.url);media.splice(i,1);updateList();elapsed=total()-1;draw(elapsed)};
         li.append(b);$('items').append(li);
     });
@@ -134,33 +134,33 @@ function readAsset(file){
 }
 $('files').onchange=async e=>{
     const files=[...e.target.files];e.target.value='';if(!files.length)return;
-    stop();loading=true;lock(true);status('正在读取素材…');const failed=[],first=media.length;
+    stop();loading=true;lock(true);status('Reading media…');const failed=[],first=media.length;
     try{for(const f of files){try{media.push(await readAsset(f))}catch{failed.push(f.name)}}}
     finally{loading=false;lock(false);updateList();elapsed=media.length>first?mediaAt+first*mediaSeconds+1:total()-1;draw(elapsed);
-        status(failed.length?'无法读取：'+failed.join('、'):'已加入 '+(media.length-first)+' 份素材，可播放预览。')}
+        status(failed.length?'Could not read: '+failed.join(', '):'Added '+(media.length-first)+' item(s). Ready to preview.')}
 };
 function lock(on){for(const id of ['editor','movie','photo','play','seek'])$(id).disabled=on}
 function save(blob,ext){
     const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;
-    a.download='冬夜来信-'+($('recipient').value.trim()||'圣诞快乐').replace(/[\\/:*?"<>|]/g,'')+'.'+ext;
+    a.download='Winter-Letter-'+($('recipient').value.trim()||'Merry Christmas').replace(/[\\/:*?"<>|]/g,'')+'.'+ext;
     document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
 }
-$('photo').onclick=()=>canvas.toBlob(b=>{if(b){save(b,'png');status('已生成 1080 × 1920 PNG。')}},'image/png');
+$('photo').onclick=()=>canvas.toBlob(b=>{if(b){save(b,'png');status('1080 × 1920 PNG exported.')}},'image/png');
 $('movie').onclick=()=>{
     if(busy||loading)return;
-    if(!canvas.captureStream||!window.MediaRecorder){status('此浏览器无法导出视频，请用 Edge 或 Chrome 打开。');return}
+    if(!canvas.captureStream||!window.MediaRecorder){status('Video export is unavailable. Try Edge or Chrome.');return}
     stop();busy=true;lock(true);let stream,chunks=[];
     function cleanup(){stream?.getTracks().forEach(t=>t.stop());stop();busy=false;recorder=null;lock(false)}
     try{
         const type=['video/mp4;codecs=avc1.42E028','video/mp4','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t));
-        if(!type)throw Error('没有可用的视频编码器');
+        if(!type)throw Error('No compatible video encoder');
         elapsed=0;draw(0);stream=canvas.captureStream(30);
         recorder=new MediaRecorder(stream,{mimeType:type,videoBitsPerSecond:10000000});
         recorder.ondataavailable=e=>{if(e.data.size)chunks.push(e.data)};
-        recorder.onerror=()=>{if(recorder)recorder.onstop=null;cleanup();status('编码失败，请使用 Edge 或 Chrome 重试。')};
-        recorder.onstop=()=>{const blob=new Blob(chunks,{type});cleanup();if(!blob.size){status('视频为空，请重试。');return}save(blob,type.includes('mp4')?'mp4':'webm');status('已生成高清视频。')};
-        recorder.start();begin(0);status('正在导出，请保持此窗口可见，约 '+total()+' 秒。');
-    }catch(err){cleanup();status('视频导出失败：'+err.message)}
+        recorder.onerror=()=>{if(recorder)recorder.onstop=null;cleanup();status('Encoding failed. Try again in Edge or Chrome.')};
+        recorder.onstop=()=>{const blob=new Blob(chunks,{type});cleanup();if(!blob.size){status('Empty video. Please try again.');return}save(blob,type.includes('mp4')?'mp4':'webm');status('HD video exported.')};
+        recorder.start();begin(0);status('Exporting. Keep this tab visible for about '+total()+' seconds.');
+    }catch(err){cleanup();status('Video export failed: '+err.message)}
 };
 selectTheme(theme);requestAnimationFrame(tick);
 
